@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animasi 3D Anak SD: Tabung & Kerucut</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js untuk Animasi 3D -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts: Fredoka (font ceria untuk anak) & Nunito -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            overflow-x: hidden;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef3c7 50%, #fce7f3 100%);
+        }
+        h1, h2, h3, .font-kids {
+            font-family: 'Fredoka', sans-serif;
+        }
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 360px;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+            border-radius: 1.25rem;
+        }
+        /* Animasi gelombang suara ceria */
+        @keyframes bounce-bar {
+            0%, 100% { height: 6px; }
+            50% { height: 22px; }
+        }
+        .sound-bar {
+            width: 5px;
+            background-color: #f59e0b;
+            border-radius: 9999px;
+            animation: bounce-bar 0.6s ease-in-out infinite;
+        }
+        .sound-bar:nth-child(2) { animation-delay: 0.15s; background-color: #ec4899; }
+        .sound-bar:nth-child(3) { animation-delay: 0.3s; background-color: #3b82f6; }
+        .sound-bar:nth-child(4) { animation-delay: 0.1s; background-color: #10b981; }
+        .sound-paused .sound-bar {
+            animation: none;
+            height: 6px;
+            background-color: #cbd5e1;
+        }
+        .card-3d-shadow {
+            box-shadow: 0 8px 0 rgba(14, 116, 144, 0.15);
+        }
+        .btn-bouncy {
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .btn-bouncy:active {
+            transform: scale(0.93);
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header Ceria Anak SD -->
+    <header class="bg-white/90 backdrop-blur-md border-b-4 border-sky-300 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-amber-400 to-orange-500 p-2.5 rounded-2xl shadow-md border-2 border-white rotate-3">
+                    <i data-lucide="sparkles" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl sm:text-2xl font-kids font-bold text-sky-700">
+                            Petualangan Bangun Ruang!
+                        </h1>
+                        <span class="bg-amber-400 text-amber-950 text-xs font-extrabold px-2.5 py-0.5 rounded-full border border-amber-500">
+                            Kelas 6 SD
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-500">Belajar Tabung & Kerucut bersama Koko & Tabi</p>
+                </div>
+            </div>
+
+            <!-- Kontrol Suara Global -->
+            <div class="flex items-center gap-2">
+                <button id="btn-mute" onclick="toggleMute()" class="btn-bouncy flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold shadow-md border-b-4 border-emerald-700">
+                    <i id="icon-sound" data-lucide="volume-2" class="w-5 h-5"></i>
+                    <span id="text-sound">Suara Nyala</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Kolom Kiri: Layar Kartun 3D (7 kolom) -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+            <!-- Container Canvas 3D dengan Nuansa Langit Cerah -->
+            <div class="relative bg-gradient-to-b from-sky-300 via-sky-200 to-emerald-100 rounded-3xl border-4 border-white shadow-xl overflow-hidden flex-1 min-h-[320px] sm:min-h-[380px]">
+                
+                <!-- Badge Episode / Adegan -->
+                <div class="absolute top-3 left-3 z-10 flex items-center gap-2 bg-white/95 px-3.5 py-1 rounded-full border-2 border-sky-300 shadow-sm">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                    <span id="scene-badge" class="text-xs sm:text-sm font-kids font-bold text-sky-800">Bagian 1 / 7</span>
+                </div>
+
+                <!-- Petunjuk Interaksi Anak -->
+                <div class="absolute top-3 right-3 z-10 bg-white/90 px-3 py-1 rounded-full border-2 border-amber-300 text-xs font-bold text-amber-800 flex items-center gap-1.5 shadow-sm pointer-events-none">
+                    <i data-lucide="hand" class="w-3.5 h-3.5 text-amber-500"></i>
+                    <span>Geser layar untuk memutar!</span>
+                </div>
+
+                <!-- Indikator Suara Speaking -->
+                <div id="voice-indicator" class="sound-paused absolute bottom-3 right-3 z-10 bg-white/95 px-3 py-1.5 rounded-2xl border-2 border-sky-200 flex items-center gap-2 shadow-md">
+                    <div class="flex items-end gap-1 h-4">
+                        <div class="sound-bar"></div>
+                        <div class="sound-bar"></div>
+                        <div class="sound-bar"></div>
+                        <div class="sound-bar"></div>
+                    </div>
+                    <span id="voice-status" class="text-xs font-bold text-slate-600">Siap bercerita!</span>
+                </div>
+
+                <!-- 3D Canvas Target -->
+                <div id="canvas-container"></div>
+            </div>
+
+            <!-- Balon Kata / Subtitle Kartun (Dipindah ke luar layar 3D agar tidak menutupi gambar) -->
+            <div class="bg-white/95 backdrop-blur-md border-4 border-amber-300 rounded-2xl p-3.5 sm:p-4 shadow-md">
+                <div class="flex items-start gap-3">
+                    <div id="speaker-avatar" class="w-10 h-10 rounded-full bg-sky-500 text-white flex items-center justify-center font-kids font-bold text-lg shrink-0 border-2 border-white shadow">
+                        🤖
+                    </div>
+                    <p id="subtitle-text" class="text-sm sm:text-base text-slate-800 leading-relaxed font-bold">
+                        Halo teman-teman kelas 6! Klik tombol <span class="text-orange-500 underline">"Mulai Video"</span> di bawah yuk!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Kontrol Pemutar Video Anak -->
+            <div class="bg-white border-4 border-sky-200 rounded-3xl p-4 card-3d-shadow flex flex-col gap-3">
+                <!-- Progress Bar Warna-Warni -->
+                <div class="w-full flex items-center gap-3">
+                    <span id="current-step-label" class="text-xs font-kids font-bold text-sky-700 bg-sky-100 px-2.5 py-1 rounded-lg">01/07</span>
+                    <div class="flex-1 h-3 bg-slate-200 rounded-full overflow-hidden flex gap-1 p-0.5" id="timeline-segments">
+                        <!-- Segmen di-generate oleh JS -->
+                    </div>
+                </div>
+
+                <!-- Tombol Kontrol Utama -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <div class="flex items-center gap-2">
+                        <button onclick="prevScene()" class="btn-bouncy p-2.5 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-700 border-b-4 border-sky-300" title="Sebelumnya">
+                            <i data-lucide="skip-back" class="w-5 h-5"></i>
+                        </button>
+                        
+                        <button id="btn-play-pause" onclick="togglePlayPause()" class="btn-bouncy flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-kids font-bold text-base shadow-md border-b-4 border-orange-700">
+                            <i id="icon-play" data-lucide="play" class="w-5 h-5 fill-current"></i>
+                            <span id="text-play">Mulai Video</span>
+                        </button>
+
+                        <button onclick="nextScene()" class="btn-bouncy p-2.5 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-700 border-b-4 border-sky-300" title="Selanjutnya">
+                            <i data-lucide="skip-forward" class="w-5 h-5"></i>
+                        </button>
+
+                        <button onclick="replayScene()" class="btn-bouncy p-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-700 border-b-4 border-amber-300" title="Ulangi Suara">
+                            <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+
+                    <!-- Tombol Mainan Interaktif -->
+                    <div class="flex items-center gap-2">
+                        <button id="btn-wireframe" onclick="toggleWireframe()" class="btn-bouncy flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-purple-100 hover:bg-purple-200 text-xs font-extrabold text-purple-800 border-b-4 border-purple-300">
+                            <i data-lucide="box" class="w-4 h-4"></i>
+                            <span>Lihat Rangka</span>
+                        </button>
+                        <button id="btn-unfold" onclick="toggleUnfoldManual()" class="btn-bouncy flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-pink-100 hover:bg-pink-200 text-xs font-extrabold text-pink-800 border-b-4 border-pink-300">
+                            <i data-lucide="expand" class="w-4 h-4"></i>
+                            <span id="text-unfold">Buka Jaring</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kolom Kanan: Daftar Episode, Catatan Pintar & Kuis Kelas 6 (5 kolom) -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+            
+            <!-- Daftar Episode Video -->
+            <div class="bg-white border-4 border-amber-200 rounded-3xl p-4 card-3d-shadow">
+                <h2 class="text-base font-kids font-bold text-amber-800 mb-2.5 flex items-center gap-2">
+                    <i data-lucide="tv" class="w-5 h-5 text-orange-500"></i>
+                    Pilih Cerita Belajar
+                </h2>
+                <div id="scene-list" class="flex flex-col gap-2 max-h-[210px] overflow-y-auto pr-1">
+                    <!-- Diisi lewat JavaScript -->
+                </div>
+            </div>
+
+            <!-- Kartu Papan Tulis / Kuis Interaktif -->
+            <div id="info-card" class="bg-white border-4 border-emerald-200 rounded-3xl p-5 card-3d-shadow flex-1 flex flex-col justify-between">
+                <!-- Mode Catatan Materi -->
+                <div id="material-view">
+                    <div class="flex items-center justify-between mb-2">
+                        <span id="card-tag" class="px-3 py-1 rounded-full text-xs font-extrabold bg-sky-100 text-sky-700 border border-sky-300">
+                            Perkenalan
+                        </span>
+                        <span class="text-xs font-bold text-slate-400">Matematika Kelas 6</span>
+                    </div>
+                    
+                    <h3 id="card-title" class="text-xl font-kids font-bold text-slate-800 mb-2">
+                        Kenalan dengan Tabi & Koko!
+                    </h3>
+                    
+                    <p id="card-desc" class="text-sm font-semibold text-slate-600 leading-relaxed mb-4">
+                        Halo! Aku Tabi si Tabung biru, dan ini temanku Koko si Kerucut merah. Kami berdua punya alas berbentuk lingkaran lho!
+                    </p>
+
+                    <!-- Papan Rumus Ceria -->
+                    <div id="formula-box" class="bg-amber-50 border-2 border-dashed border-amber-400 rounded-2xl p-4 space-y-2">
+                        <div class="text-xs font-kids font-bold text-amber-700 uppercase tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="star" class="w-4 h-4 fill-amber-400 text-amber-500"></i>
+                            Catatan Penting Kelas 6:
+                        </div>
+                        <div id="formula-content" class="text-sm text-slate-800 font-bold space-y-1.5">
+                            <div>🔵 Alas kami berbentuk Lingkaran</div>
+                            <div>📏 Nilai π (phi) = 22/7 atau 3,14</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mode Kuis Seru (Muncul di Adegan Terakhir) -->
+                <div id="quiz-view" class="hidden flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                        <span class="px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-700 border border-rose-300">
+                            🎯 Tantangan Kuis!
+                        </span>
+                        <span id="quiz-score" class="text-xs font-extrabold text-emerald-600">Skor: 0</span>
+                    </div>
+                    <h3 id="quiz-question" class="text-base sm:text-lg font-kids font-bold text-slate-800">
+                        Pertanyaan Kuis...
+                    </h3>
+                    <div id="quiz-options" class="flex flex-col gap-2">
+                        <!-- Pilihan jawaban diisi JS -->
+                    </div>
+                    <div id="quiz-feedback" class="hidden p-3 rounded-xl text-xs sm:text-sm font-bold text-center"></div>
+                </div>
+
+                <!-- Peringatan jika Browser tidak mendukung suara -->
+                <div id="tts-warning" class="hidden mt-3 p-3 rounded-2xl bg-rose-50 border-2 border-rose-200 text-xs font-bold text-rose-700">
+                    Ups! Browser ini tidak bisa mengeluarkan suara otomatis. Yuk baca balon kata di layar ya!
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        lucide.createIcons();
+
+        // ==========================================
+        // 1. SKENARIO ANIMASI KARTUN KELAS 6 SD
+        // ==========================================
+        const scenes = [
+            {
+                id: 0,
+                avatar: "😊",
+                title: "1. Kenalan dengan Tabi & Koko!",
+                tag: "Perkenalan",
+                tagColor: "bg-sky-100 text-sky-700 border-sky-300",
+                mode: "both",
+                unfold: false,
+                narration: "Halo teman-teman kelas 6 SD! Namaku Tabi si Tabung biru, dan di sebelahku ada temanku Koko si Kerucut merah! Kami adalah bangun ruang sisi lengkung karena badan kami melengkung dan punya alas lingkaran.",
+                desc: "Tabi (Tabung) dan Koko (Kerucut) sama-sama memiliki alas berbentuk lingkaran dan sisi yang melengkung.",
+                formulas: [
+                    "🔵 Alas kami berbentuk Lingkaran",
+                    "📏 r = jari-jari lingkaran, t = tinggi bangun",
+                    "✨ Nilai π (phi) = 22/7 atau 3,14"
+                ]
+            },
+            {
+                id: 1,
+                avatar: "🔵",
+                title: "2. Benda Tabung di Sekitar Kita",
+                tag: "Sifat Tabung",
+                tagColor: "bg-blue-100 text-blue-700 border-blue-300",
+                mode: "cylinder",
+                unfold: false,
+                narration: "Lihat badanku! Aku punya 3 sisi: tutup lingkaran di atas, alas lingkaran di bawah, dan selimut yang melingkar. Aku mirip sekali dengan kaleng susu, gelas minum, dan celengan koin milikmu di rumah!",
+                desc: "Ciri-ciri Tabung: Memiliki 3 sisi (alas, tutup, selimut), 2 rusuk lengkung, dan TIDAK punya titik sudut.",
+                formulas: [
+                    "🥫 Contoh benda: Kaleng susu, gelas, drum",
+                    "📦 Volume Tabung = π × r² × t",
+                    "🎨 Luas Permukaan = 2 × π × r × (r + t)"
+                ]
+            },
+            {
+                id: 2,
+                avatar: "✂️",
+                title: "3. Sulap Jaring-Jaring Tabung!",
+                tag: "Jaring Tabung",
+                tagColor: "bg-indigo-100 text-indigo-700 border-indigo-300",
+                mode: "cylinder",
+                unfold: true,
+                narration: "Simsalabim! Ayo kita gunting dan buka selimutku! Wah, ternyata selimut tabung yang melengkung itu berubah menjadi persegi panjang! Ditambah dua lingkaran di atas dan di bawahnya.",
+                desc: "Jika dibentangkan, jaring-jaring tabung terdiri dari 1 persegi panjang (selimut) dan 2 lingkaran yang sama besar.",
+                formulas: [
+                    "📐 Selimut tabung = Persegi Panjang",
+                    "⭕ Alas & Tutup = 2 buah Lingkaran",
+                    "📏 Panjang selimut = Keliling lingkaran (2 × π × r)"
+                ]
+            },
+            {
+                id: 3,
+                avatar: "🥳",
+                title: "4. Koko si Kerucut Ulang Tahun!",
+                tag: "Sifat Kerucut",
+                tagColor: "bg-rose-100 text-rose-700 border-rose-300",
+                mode: "cone",
+                unfold: false,
+                narration: "Sekarang giliranku! Namaku Koko si Kerucut. Aku punya 1 alas lingkaran di bawah, dan bagian atasku lancip seperti topi ulang tahun, nasi tumpeng, dan contong es krim yang lezat!",
+                desc: "Ciri-ciri Kerucut: Memiliki 2 sisi (alas & selimut), 1 rusuk lengkung, dan 1 titik puncak di atas.",
+                formulas: [
+                    "🍦 Contoh benda: Topi ulang tahun, tumpeng, es krim",
+                    "📐 Garis miring samping disebut Garis Pelukis (s)",
+                    "🎨 Luas Selimut Kerucut = π × r × s"
+                ]
+            },
+            {
+                id: 4,
+                avatar: "🪄",
+                title: "5. Sulap Jaring-Jaring Kerucut!",
+                tag: "Jaring Kerucut",
+                tagColor: "bg-orange-100 text-orange-700 border-orange-300",
+                mode: "cone",
+                unfold: true,
+                narration: "Abrakadabra! Kalau bajuku dibuka, selimut kerucut berbentuk seperti potongan pizza raksasa yang disebut juring lingkaran! Dan di bawahnya ada satu lingkaran penuh sebagai alas.",
+                desc: "Jaring-jaring kerucut tersusun dari 1 lingkaran (alas) dan 1 juring lingkaran (selimut).",
+                formulas: [
+                    "🍕 Selimut kerucut = Juring Lingkaran",
+                    "⭕ Alas kerucut = 1 buah Lingkaran",
+                    "✨ Luas Permukaan = π × r × (r + s)"
+                ]
+            },
+            {
+                id: 5,
+                avatar: "🏆",
+                title: "6. Rahasia Ajaib Volume 1 : 3",
+                tag: "Rumus Rahasia",
+                tagColor: "bg-emerald-100 text-emerald-700 border-emerald-300",
+                mode: "compare",
+                unfold: false,
+                narration: "Ini rahasia penting ujian kelas 6! Jika tinggi dan lingkaran alas kami sama besar, maka isi Koko si Kerucut adalah sepertiga dari isi Tabi si Tabung. Jadi butuh 3 takaran kerucut penuh untuk mengisi penuh 1 tabung!",
+                desc: "Jika jari-jari dan tinggi sama: Volume Kerucut = 1/3 × Volume Tabung.",
+                formulas: [
+                    "🔵 Volume Tabung = π × r² × t",
+                    "🔺 Volume Kerucut = 1/3 × π × r² × t",
+                    "💡 1 Tabung penuh = 3 Kerucut penuh!"
+                ]
+            },
+            {
+                id: 6,
+                avatar: "🎯",
+                title: "7. Kuis Cerdas Kelas 6 SD!",
+                tag: "Kuis Seru",
+                tagColor: "bg-amber-100 text-amber-800 border-amber-400",
+                mode: "both",
+                unfold: false,
+                isQuiz: true,
+                narration: "Hore! Kamu sudah selesai menonton ceritanya. Sekarang ayo uji kepintaranmu dengan menjawab 3 pertanyaan kuis di sebelah kanan layar! Kamu pasti bisa!",
+                desc: "",
+                formulas: []
+            }
+        ];
+
+        // Data Kuis Anak SD
+        const quizQuestions = [
+            {
+                q: "1. Berapa banyak titik sudut yang dimiliki oleh bangun Tabung?",
+                options: ["A. Tidak punya (0)", "B. 1 titik puncak", "C. 4 titik sudut"],
+                correct: 0,
+                explain: "Hebat! Tabung tidak punya titik sudut karena sisinya melengkung semua."
+            },
+            {
+                q: "2. Jika selimut Kerucut dibuka, bentuk jaring-jaringnya mirip dengan...",
+                options: ["A. Persegi panjang", "B. Juring lingkaran (potongan pizza)", "C. Segitiga sama sisi"],
+                correct: 1,
+                explain: "Benar sekali! Selimut kerucut berbentuk juring lingkaran."
+            },
+            {
+                q: "3. Volume tabung adalah 300 cm³. Berapa volume kerucut jika alas dan tingginya sama?",
+                options: ["A. 900 cm³", "B. 150 cm³", "C. 100 cm³"],
+                correct: 2,
+                explain: "Pintar! Volume kerucut adalah 1/3 dari tabung: 1/3 × 300 = 100 cm³."
+            }
+        ];
+        let currentQuizIdx = 0;
+        let score = 0;
+
+        // ==========================================
+        // 2. AUDIO & VOICE (SUARA RAMAH ANAK)
+        // ==========================================
+        let currentSceneIndex = 0;
+        let isPlaying = false;
+        let isMuted = false;
+        let isWireframe = false;
+        let unfoldTarget = 0;
+        let unfoldCurrent = 0;
+        let sceneTimer = null;
+
+        const synth = window.speechSynthesis;
+        let indonesianVoice = null;
+
+        function loadVoices() {
+            const voices = synth.getVoices();
+            indonesianVoice = voices.find(v => v.lang.includes('id-ID') || v.lang.includes('id_ID') || v.name.toLowerCase().includes('indonesia')) || null;
+        }
+
+        if (synth) {
+            loadVoices();
+            if (speechSynthesis.onvoiceschanged !== undefined) {
+                speechSynthesis.onvoiceschanged = loadVoices;
+            }
+        } else {
+            document.getElementById('tts-warning').classList.remove('hidden');
+        }
+
+        // ==========================================
+        // 3. SETUP THREE.JS (KARAKTER KARTUN 3D LUCU)
+        // ==========================================
+        let scene, camera, renderer;
+        let cylinderGroup, coneGroup;
+        let cylTopCap, cylBottomCap, cylBodyClosed, cylBodyUnfolded, cylFaceGroup;
+        let coneBottomCap, coneBodyClosed, coneBodyUnfolded, coneFaceGroup;
+
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let cameraAngleX = 0;
+        let cameraAngleY = 0.25;
+        let cameraDistance = 7.8;
+        let clock = new THREE.Clock();
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+            updateCameraPosition();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            // Cahaya Hangat & Ceria
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(5, 10, 8);
+            scene.add(dirLight);
+
+            // Lantai Rumput / Panggung Kartun
+            const floorGeo = new THREE.CircleGeometry(6.5, 48);
+            const floorMat = new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.8 });
+            const floor = new THREE.Mesh(floorGeo, floorMat);
+            floor.rotation.x = -Math.PI / 2;
+            floor.position.y = -1.55;
+            scene.add(floor);
+
+            // Bangun Karakter Tabi (Tabung) & Koko (Kerucut)
+            buildCylinderCharacter();
+            buildConeCharacter();
+
+            setupInteraction(renderer.domElement);
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        // Fungsi pembantu membuat mata kartun lucu
+        function createCartoonEyes() {
+            const faceGroup = new THREE.Group();
+            
+            const eyeWhiteGeo = new THREE.SphereGeometry(0.18, 16, 16);
+            const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const pupilGeo = new THREE.SphereGeometry(0.09, 16, 16);
+            const pupilMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+
+            // Mata Kiri
+            const leftEye = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
+            leftEye.position.set(-0.26, 0.15, 0);
+            const leftPupil = new THREE.Mesh(pupilGeo, pupilMat);
+            leftPupil.position.set(0, 0, 0.14);
+            leftEye.add(leftPupil);
+
+            // Mata Kanan
+            const rightEye = new THREE.Mesh(eyeWhiteGeo, eyeWhiteMat);
+            rightEye.position.set(0.26, 0.15, 0);
+            const rightPupil = new THREE.Mesh(pupilGeo, pupilMat);
+            rightPupil.position.set(0, 0, 0.14);
+            rightEye.add(rightPupil);
+
+            // Senyum Ceria
+            const smileGeo = new THREE.TorusGeometry(0.16, 0.035, 12, 24, Math.PI);
+            const smileMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+            const smile = new THREE.Mesh(smileGeo, smileMat);
+            smile.rotation.z = Math.PI;
+            smile.position.set(0, -0.05, 0.05);
+
+            faceGroup.add(leftEye, rightEye, smile);
+            return faceGroup;
+        }
+
+        function buildCylinderCharacter() {
+            cylinderGroup = new THREE.Group();
+            const radius = 1.1;
+            const height = 2.5;
+
+            const matBody = new THREE.MeshStandardMaterial({
+                color: 0x3b82f6, // Biru ceria
+                roughness: 0.35,
+                side: THREE.DoubleSide
+            });
+
+            const matCap = new THREE.MeshStandardMaterial({
+                color: 0xfacc15, // Kuning cerah untuk alas & tutup
+                roughness: 0.35,
+                side: THREE.DoubleSide
+            });
+
+            // Badan Tabung
+            const bodyGeo = new THREE.CylinderGeometry(radius, radius, height, 48, 1, true);
+            cylBodyClosed = new THREE.Mesh(bodyGeo, matBody);
+            cylinderGroup.add(cylBodyClosed);
+
+            // Wajah Kartun Tabi
+            cylFaceGroup = createCartoonEyes();
+            cylFaceGroup.position.set(0, 0.2, radius + 0.02);
+            cylinderGroup.add(cylFaceGroup);
+
+            // Selimut Terbuka (Persegi Panjang)
+            const rectGeo = new THREE.PlaneGeometry(2 * Math.PI * radius * 0.62, height);
+            cylBodyUnfolded = new THREE.Mesh(rectGeo, matBody);
+            cylBodyUnfolded.visible = false;
+            cylinderGroup.add(cylBodyUnfolded);
+
+            // Tutup Atas & Alas Bawah
+            const capGeo = new THREE.CircleGeometry(radius, 48);
+            cylTopCap = new THREE.Mesh(capGeo, matCap);
+            cylTopCap.rotation.x = -Math.PI / 2;
+            cylTopCap.position.y = height / 2;
+            cylinderGroup.add(cylTopCap);
+
+            cylBottomCap = new THREE.Mesh(capGeo, matCap);
+            cylBottomCap.rotation.x = Math.PI / 2;
+            cylBottomCap.position.y = -height / 2;
+            cylinderGroup.add(cylBottomCap);
+
+            scene.add(cylinderGroup);
+        }
+
+        function buildConeCharacter() {
+            coneGroup = new THREE.Group();
+            const radius = 1.1;
+            const height = 2.5;
+            const slantHeight = Math.sqrt(radius * radius + height * height);
+
+            const matBody = new THREE.MeshStandardMaterial({
+                color: 0xf43f5e, // Merah muda / stroberi ceria
+                roughness: 0.35,
+                side: THREE.DoubleSide
+            });
+
+            const matCap = new THREE.MeshStandardMaterial({
+                color: 0xfb923c, // Oranye cerah
+                roughness: 0.35,
+                side: THREE.DoubleSide
+            });
+
+            // Badan Kerucut
+            const coneGeo = new THREE.ConeGeometry(radius, height, 48, 1, true);
+            coneBodyClosed = new THREE.Mesh(coneGeo, matBody);
+            coneGroup.add(coneBodyClosed);
+
+            // Wajah Kartun Koko (menyesuaikan kemiringan kerucut)
+            coneFaceGroup = createCartoonEyes();
+            coneFaceGroup.scale.set(0.85, 0.85, 0.85);
+            coneFaceGroup.position.set(0, -0.25, radius * 0.62);
+            coneFaceGroup.rotation.x = -0.38;
+            coneGroup.add(coneFaceGroup);
+
+            // Selimut Kerucut Terbuka (Juring Lingkaran / Potongan Pizza)
+            const thetaLength = (2 * Math.PI * radius) / slantHeight;
+            const sectorGeo = new THREE.CircleGeometry(slantHeight * 0.85, 48, Math.PI / 2 - thetaLength / 2, thetaLength);
+            coneBodyUnfolded = new THREE.Mesh(sectorGeo, matBody);
+            coneBodyUnfolded.position.y = 0.55;
+            coneBodyUnfolded.visible = false;
+            coneGroup.add(coneBodyUnfolded);
+
+            // Alas Kerucut
+            const capGeo = new THREE.CircleGeometry(radius, 48);
+            coneBottomCap = new THREE.Mesh(capGeo, matCap);
+            coneBottomCap.rotation.x = Math.PI / 2;
+            coneBottomCap.position.y = -height / 2;
+            coneGroup.add(coneBottomCap);
+
+            scene.add(coneGroup);
+        }
+
+        function updateCameraPosition() {
+            camera.position.x = cameraDistance * Math.sin(cameraAngleX) * Math.cos(cameraAngleY);
+            camera.position.y = cameraDistance * Math.sin(cameraAngleY);
+            camera.position.z = cameraDistance * Math.cos(cameraAngleX) * Math.cos(cameraAngleY);
+            camera.lookAt(0, -0.1, 0);
+        }
+
+        function setupInteraction(domElement) {
+            domElement.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+            window.addEventListener('mouseup', () => { isDragging = false; });
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                cameraAngleX -= (e.clientX - previousMousePosition.x) * 0.01;
+                cameraAngleY = Math.max(-0.3, Math.min(1.1, cameraAngleY + (e.clientY - previousMousePosition.y) * 0.01));
+                updateCameraPosition();
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+
+            domElement.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    isDragging = true;
+                    previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+            }, { passive: true });
+            domElement.addEventListener('touchend', () => { isDragging = false; });
+            domElement.addEventListener('touchmove', (e) => {
+                if (!isDragging || e.touches.length !== 1) return;
+                cameraAngleX -= (e.touches[0].clientX - previousMousePosition.x) * 0.012;
+                cameraAngleY = Math.max(-0.3, Math.min(1.1, cameraAngleY + (e.touches[0].clientY - previousMousePosition.y) * 0.012));
+                updateCameraPosition();
+                previousMousePosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }, { passive: true });
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-container');
+            if (!container || !renderer) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        // ==========================================
+        // 4. LOOP ANIMASI KARAKTER LUCU
+        // ==========================================
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsed = clock.getElapsedTime();
+            const currentScene = scenes[currentSceneIndex];
+            const height = 2.5;
+            const radius = 1.1;
+
+            // Animasi lompat-lompat kecil yang ceria saat berbicara/aktif
+            const bounce = isPlaying ? Math.abs(Math.sin(elapsed * 4.5)) * 0.18 : Math.sin(elapsed * 2) * 0.05;
+
+            unfoldCurrent += (unfoldTarget - unfoldCurrent) * 0.09;
+
+            // Rotasi lembut & goyang kanan kiri lucu
+            if (!isDragging && unfoldCurrent < 0.3) {
+                cylinderGroup.rotation.y = Math.sin(elapsed * 1.2) * 0.45;
+                coneGroup.rotation.y = Math.cos(elapsed * 1.2) * 0.45;
+                cylinderGroup.position.y = -0.2 + bounce;
+                coneGroup.position.y = -0.2 + (isPlaying ? Math.abs(Math.cos(elapsed * 4.5)) * 0.18 : 0);
+            } else if (unfoldCurrent >= 0.3) {
+                cylinderGroup.rotation.y += (0 - cylinderGroup.rotation.y) * 0.12;
+                coneGroup.rotation.y += (0 - coneGroup.rotation.y) * 0.12;
+                cylinderGroup.position.y = 0;
+                coneGroup.position.y = 0;
+            }
+
+            // Buka-Tutup Jaring Tabung
+            const isUnfolded = unfoldCurrent > 0.35;
+            cylBodyClosed.visible = !isUnfolded;
+            cylFaceGroup.visible = !isUnfolded;
+            cylBodyUnfolded.visible = isUnfolded;
+
+            cylTopCap.rotation.x = -Math.PI / 2 + (unfoldCurrent * (Math.PI / 2));
+            cylTopCap.position.y = (height / 2) + (unfoldCurrent * (radius + 0.12));
+            cylBottomCap.rotation.x = Math.PI / 2 - (unfoldCurrent * (Math.PI / 2));
+            cylBottomCap.position.y = -(height / 2) - (unfoldCurrent * (radius + 0.12));
+
+            // Buka-Tutup Jaring Kerucut
+            coneBodyClosed.visible = !isUnfolded;
+            coneFaceGroup.visible = !isUnfolded;
+            coneBodyUnfolded.visible = isUnfolded;
+
+            coneBottomCap.rotation.x = Math.PI / 2 - (unfoldCurrent * (Math.PI / 2));
+            coneBottomCap.position.y = -(height / 2) + (unfoldCurrent * (-0.25));
+
+            // Posisi Panggung
+            if (currentScene.mode === "both" || currentScene.mode === "compare") {
+                cylinderGroup.visible = true;
+                coneGroup.visible = true;
+                cylinderGroup.position.x += (-1.75 - cylinderGroup.position.x) * 0.1;
+                coneGroup.position.x += (1.75 - coneGroup.position.x) * 0.1;
+            } else if (currentScene.mode === "cylinder") {
+                cylinderGroup.visible = true;
+                coneGroup.visible = false;
+                cylinderGroup.position.x += (0 - cylinderGroup.position.x) * 0.1;
+            } else if (currentScene.mode === "cone") {
+                cylinderGroup.visible = false;
+                coneGroup.visible = true;
+                coneGroup.position.x += (0 - coneGroup.position.x) * 0.1;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // ==========================================
+        // 5. KONTROL CERITA, SUARA & KUIS
+        // ==========================================
+        function renderUILists() {
+            const sceneListEl = document.getElementById('scene-list');
+            const timelineEl = document.getElementById('timeline-segments');
+            sceneListEl.innerHTML = '';
+            timelineEl.innerHTML = '';
+
+            scenes.forEach((sc, idx) => {
+                const seg = document.createElement('div');
+                seg.className = `flex-1 h-full rounded-full cursor-pointer transition-all ${idx === currentSceneIndex ? 'bg-orange-500' : idx < currentSceneIndex ? 'bg-amber-400' : 'bg-slate-300'}`;
+                seg.onclick = () => goToScene(idx, true);
+                timelineEl.appendChild(seg);
+
+                const btn = document.createElement('button');
+                const isActive = idx === currentSceneIndex;
+                btn.className = `w-full text-left px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold transition flex items-center justify-between border-2 ${
+                    isActive 
+                    ? 'bg-amber-100 border-amber-400 text-amber-950 shadow-sm' 
+                    : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-sky-50'
+                }`;
+                btn.onclick = () => goToScene(idx, true);
+                btn.innerHTML = `
+                    <span class="truncate pr-2">${sc.title}</span>
+                    <span class="text-xs px-2 py-0.5 rounded-lg ${isActive ? 'bg-orange-500 text-white' : 'bg-slate-200 text-slate-600'}">
+                        ${sc.avatar}
+                    </span>
+                `;
+                sceneListEl.appendChild(btn);
+            });
+        }
+
+        function updateSceneContent() {
+            const sc = scenes[currentSceneIndex];
+            document.getElementById('scene-badge').textContent = `Bagian ${currentSceneIndex + 1} / ${scenes.length}`;
+            document.getElementById('current-step-label').textContent = `0${currentSceneIndex + 1}/0${scenes.length}`;
+            document.getElementById('subtitle-text').textContent = sc.narration;
+            document.getElementById('speaker-avatar').textContent = sc.avatar;
+
+            const materialView = document.getElementById('material-view');
+            const quizView = document.getElementById('quiz-view');
+
+            if (sc.isQuiz) {
+                materialView.classList.add('hidden');
+                quizView.classList.remove('hidden');
+                quizView.classList.add('flex');
+                loadQuizQuestion();
+            } else {
+                materialView.classList.remove('hidden');
+                quizView.classList.add('hidden');
+                quizView.classList.remove('flex');
+
+                const tagEl = document.getElementById('card-tag');
+                tagEl.className = `px-3 py-1 rounded-full text-xs font-extrabold border ${sc.tagColor}`;
+                tagEl.textContent = sc.tag;
+                document.getElementById('card-title').textContent = sc.title;
+                document.getElementById('card-desc').textContent = sc.desc;
+                document.getElementById('formula-content').innerHTML = sc.formulas.map(f => `<div>${f}</div>`).join('');
+            }
+
+            unfoldTarget = sc.unfold ? 1 : 0;
+            updateUnfoldButtonText();
+            renderUILists();
+        }
+
+        // Logika Kuis Interaktif Kelas 6
+        function loadQuizQuestion() {
+            const qData = quizQuestions[currentQuizIdx];
+            document.getElementById('quiz-score').textContent = `Skor: ${score} / ${quizQuestions.length}`;
+            document.getElementById('quiz-question').textContent = qData.q;
+            const feedbackEl = document.getElementById('quiz-feedback');
+            feedbackEl.classList.add('hidden');
+
+            const optsEl = document.getElementById('quiz-options');
+            optsEl.innerHTML = '';
+
+            qData.options.forEach((optText, i) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-bouncy w-full text-left px-4 py-2.5 rounded-2xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 text-xs sm:text-sm font-bold text-slate-800 transition";
+                btn.textContent = optText;
+                btn.onclick = () => checkQuizAnswer(i, btn);
+                optsEl.appendChild(btn);
+            });
+        }
+
+        function checkQuizAnswer(selectedIdx, btnElement) {
+            const qData = quizQuestions[currentQuizIdx];
+            const feedbackEl = document.getElementById('quiz-feedback');
+            const allBtns = document.getElementById('quiz-options').querySelectorAll('button');
+            allBtns.forEach(b => b.disabled = true);
+
+            feedbackEl.classList.remove('hidden');
+            if (selectedIdx === qData.correct) {
+                score++;
+                btnElement.classList.replace('bg-sky-50', 'bg-emerald-100');
+                btnElement.classList.replace('border-sky-200', 'border-emerald-500');
+                feedbackEl.className = "p-3 rounded-2xl text-xs sm:text-sm font-bold text-center bg-emerald-100 text-emerald-800 border-2 border-emerald-300";
+                feedbackEl.textContent = "🎉 " + qData.explain;
+                speakNarration("Hore! Jawabanmu benar! " + qData.explain);
+            } else {
+                btnElement.classList.replace('bg-sky-50', 'bg-rose-100');
+                btnElement.classList.replace('border-sky-200', 'border-rose-500');
+                feedbackEl.className = "p-3 rounded-2xl text-xs sm:text-sm font-bold text-center bg-rose-100 text-rose-800 border-2 border-rose-300";
+                feedbackEl.textContent = "😅 Belum tepat! " + qData.explain;
+                speakNarration("Ups, belum tepat! " + qData.explain);
+            }
+
+            document.getElementById('quiz-score').textContent = `Skor: ${score} / ${quizQuestions.length}`;
+
+            // Tombol lanjut soal berikutnya
+            if (currentQuizIdx < quizQuestions.length - 1) {
+                const nextBtn = document.createElement('button');
+                nextBtn.className = "btn-bouncy mt-2 w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-amber-950 font-kids font-bold text-sm";
+                nextBtn.textContent = "Soal Berikutnya ➡️";
+                nextBtn.onclick = () => {
+                    currentQuizIdx++;
+                    loadQuizQuestion();
+                };
+                feedbackEl.appendChild(nextBtn);
+            } else {
+                const resetBtn = document.createElement('button');
+                resetBtn.className = "btn-bouncy mt-2 w-full py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-kids font-bold text-sm";
+                resetBtn.textContent = "Ulangi Kuis 🔄";
+                resetBtn.onclick = () => {
+                    currentQuizIdx = 0;
+                    score = 0;
+                    loadQuizQuestion();
+                };
+                feedbackEl.appendChild(resetBtn);
+            }
+        }
+
+        function speakNarration(text, onCompleteCallback) {
+            if (synth) synth.cancel();
+            if (sceneTimer) clearTimeout(sceneTimer);
+
+            const voiceInd = document.getElementById('voice-indicator');
+            const voiceStatus = document.getElementById('voice-status');
+
+            if (isMuted || !synth) {
+                voiceInd.classList.add('sound-paused');
+                voiceStatus.textContent = isMuted ? 'Suara dimatikan' : 'Mode baca';
+                const readDuration = Math.max(5000, text.length * 65);
+                sceneTimer = setTimeout(() => {
+                    if (isPlaying && onCompleteCallback) onCompleteCallback();
+                }, readDuration);
+                return;
+            }
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'id-ID';
+            if (indonesianVoice) utterance.voice = indonesianVoice;
+            // Nada sedikit lebih tinggi & ceria untuk anak SD
+            utterance.rate = 0.98;
+            utterance.pitch = 1.18;
+
+            utterance.onstart = () => {
+                voiceInd.classList.remove('sound-paused');
+                voiceStatus.textContent = 'Sedang bercerita...';
+            };
+
+            utterance.onend = () => {
+                voiceInd.classList.add('sound-paused');
+                voiceStatus.textContent = 'Selesai';
+                if (isPlaying && onCompleteCallback) {
+                    sceneTimer = setTimeout(onCompleteCallback, 1200);
+                }
+            };
+
+            utterance.onerror = () => {
+                voiceInd.classList.add('sound-paused');
+                voiceStatus.textContent = 'Siap';
+            };
+
+            synth.speak(utterance);
+        }
+
+        function playCurrentScene() {
+            isPlaying = true;
+            updatePlayButtonUI();
+            updateSceneContent();
+
+            const sc = scenes[currentSceneIndex];
+            speakNarration(sc.narration, () => {
+                if (currentSceneIndex < scenes.length - 1) {
+                    currentSceneIndex++;
+                    playCurrentScene();
+                } else {
+                    isPlaying = false;
+                    updatePlayButtonUI();
+                    document.getElementById('voice-status').textContent = 'Cerita Selesai!';
+                }
+            });
+        }
+
+        function pauseAnimation() {
+            isPlaying = false;
+            if (synth) synth.cancel();
+            if (sceneTimer) clearTimeout(sceneTimer);
+            document.getElementById('voice-indicator').classList.add('sound-paused');
+            document.getElementById('voice-status').textContent = 'Dijeda';
+            updatePlayButtonUI();
+        }
+
+        function togglePlayPause() {
+            if (isPlaying) {
+                pauseAnimation();
+            } else {
+                if (currentSceneIndex === scenes.length - 1 && document.getElementById('voice-status').textContent === 'Cerita Selesai!') {
+                    currentSceneIndex = 0;
+                }
+                playCurrentScene();
+            }
+        }
+
+        function goToScene(index, autoPlay = true) {
+            currentSceneIndex = index;
+            if (autoPlay) {
+                playCurrentScene();
+            } else {
+                pauseAnimation();
+                updateSceneContent();
+            }
+        }
+
+        function nextScene() {
+            if (currentSceneIndex < scenes.length - 1) goToScene(currentSceneIndex + 1, isPlaying);
+        }
+
+        function prevScene() {
+            if (currentSceneIndex > 0) goToScene(currentSceneIndex - 1, isPlaying);
+        }
+
+        function replayScene() {
+            playCurrentScene();
+        }
+
+        function updatePlayButtonUI() {
+            const btnText = document.getElementById('text-play');
+            const iconPlay = document.getElementById('icon-play');
+            if (isPlaying) {
+                btnText.textContent = 'Jeda';
+                iconPlay.setAttribute('data-lucide', 'pause');
+            } else {
+                btnText.textContent = 'Mulai Video';
+                iconPlay.setAttribute('data-lucide', 'play');
+            }
+            lucide.createIcons();
+        }
+
+        function toggleMute() {
+            isMuted = !isMuted;
+            const btn = document.getElementById('btn-mute');
+            const icon = document.getElementById('icon-sound');
+            const text = document.getElementById('text-sound');
+            
+            if (isMuted) {
+                if (synth) synth.cancel();
+                btn.classList.replace('bg-emerald-500', 'bg-rose-500');
+                btn.classList.replace('hover:bg-emerald-600', 'hover:bg-rose-600');
+                btn.classList.replace('border-emerald-700', 'border-rose-700');
+                icon.setAttribute('data-lucide', 'volume-x');
+                text.textContent = 'Suara Mati';
+                document.getElementById('voice-indicator').classList.add('sound-paused');
+            } else {
+                btn.classList.replace('bg-rose-500', 'bg-emerald-500');
+                btn.classList.replace('hover:bg-rose-600', 'hover:bg-emerald-600');
+                btn.classList.replace('border-rose-700', 'border-emerald-700');
+                icon.setAttribute('data-lucide', 'volume-2');
+                text.textContent = 'Suara Nyala';
+                if (isPlaying) playCurrentScene();
+            }
+            lucide.createIcons();
+        }
+
+        function toggleWireframe() {
+            isWireframe = !isWireframe;
+            const meshes = [cylBodyClosed, cylBodyUnfolded, cylTopCap, cylBottomCap, coneBodyClosed, coneBodyUnfolded, coneBottomCap];
+            meshes.forEach(m => { if (m && m.material) m.material.wireframe = isWireframe; });
+        }
+
+        function toggleUnfoldManual() {
+            unfoldTarget = unfoldTarget > 0.5 ? 0 : 1;
+            updateUnfoldButtonText();
+        }
+
+        function updateUnfoldButtonText() {
+            document.getElementById('text-unfold').textContent = unfoldTarget > 0.5 ? 'Tutup Jaring' : 'Buka Jaring';
+        }
+
+        window.onload = function() {
+            initThreeJS();
+            updateSceneContent();
+            animate();
+        };
+    </script>
+</body>
+</html>
